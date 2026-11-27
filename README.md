@@ -1,0 +1,31 @@
+# Tessera Homebrew tap
+
+Official Homebrew tap for [Tessera](https://tesseratilling.app) (`tessera-tiling/homebrew-tessera-tilling`).
+
+> **Note:** `Casks/tessera.rb` currently holds `@VERSION@` and `@DMG_SHA256@` placeholders until the first macOS release is published.
+
+## Read this before the command
+
+The release `.dmg` is signed only with an ad-hoc signature and has no Apple Developer ID signature or notarization. Because of that:
+
+1. **First open is blocked by macOS.** Attempt to open Tessera once, then open Apple menu > **System Settings** > **Privacy & Security**, scroll to **Security**, click **Open Anyway**, and enter your password (the button stays visible for about an hour after the attempt). Apple's steps: <https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac>.
+2. **Accessibility permission is required.** Open Apple menu > **System Settings** > **Privacy & Security** > **Accessibility** and enable Tessera (if it is not in the list, use the **+** button at the bottom of the list). Apple's steps: <https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac>.
+3. **After every update**, the old Accessibility entry stops applying even if System Settings still shows Tessera enabled. Remove Tessera from the Accessibility list (or run `tccutil reset Accessibility app.tesseratilling.Tessera`) and grant the permission again.
+
+Do **not** disable Gatekeeper globally, remove quarantine attributes manually, or pass flags that skip Homebrew's security checks.
+
+## Install
+
+```sh
+brew install --cask tessera-tiling/tessera-tilling/tessera
+```
+
+## Uninstall
+
+```sh
+brew uninstall --cask tessera
+```
+
+See the [macOS profile guide](https://tesseratilling.app/en/docs/profile-macos/) for full setup and troubleshooting.
+
+If a release is signed and notarized, prefer a signed `.dmg` once it exists.
