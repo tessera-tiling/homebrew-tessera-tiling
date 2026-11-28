@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Syncs Casks/tessera.rb with the latest published release of fabioluciano/tessera."""
+"""Syncs Casks/tessera.rb with the latest published release of tessera-tiling/tessera-tilling."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CASK_PATH = ROOT / "Casks" / "tessera.rb"
-DEFAULT_REPO = "fabioluciano/tessera"
+DEFAULT_REPO = "tessera-tiling/tessera-tilling"
 VERSION_RE = re.compile(r'^(\s*version\s+)"[^"]+"', re.MULTILINE)
 SHA256_RE = re.compile(r'^(\s*sha256\s+)"[^"]+"', re.MULTILINE)
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")

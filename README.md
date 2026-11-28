@@ -30,9 +30,9 @@ See the [macOS profile guide](https://tesseratilling.app/en/docs/profile-macos/)
 
 ## Automatic updates
 
-`.github/workflows/sync-cask.yml` keeps `Casks/tessera.rb` synchronized with the latest published macOS `.dmg` release of `fabioluciano/tessera`:
+`.github/workflows/sync-cask.yml` keeps `Casks/tessera.rb` synchronized with the latest published macOS `.dmg` release of `tessera-tiling/tessera-tilling`:
 
-- Triggered by `fabioluciano/tessera` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`.
+- Triggered by `tessera-tiling/tessera-tilling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`.
 - Executes `python3 scripts/sync-cask.py`, validates `ruby -c Casks/tessera.rb`, and opens or updates a PR (`release/v<version>`).
 - Run `python3 scripts/sync-cask.py --selftest` to test the sync logic locally.
 
