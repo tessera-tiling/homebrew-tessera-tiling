@@ -63,5 +63,5 @@ jobs:
               --base main \
               --head "$BRANCH" \
               --title "feat(cask): update tessera to ${VERSION}" \
-              --body "Automatically synced \`Casks/tessera.rb\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tilling\`."
+              --body "Automatically synced \`Casks/tessera.rb\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
           fi
