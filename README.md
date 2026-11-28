@@ -28,4 +28,12 @@ brew uninstall --cask tessera
 
 See the [macOS profile guide](https://tesseratilling.app/en/docs/profile-macos/) for full setup and troubleshooting.
 
+## Automatic updates
+
+`.github/workflows/sync-cask.yml` keeps `Casks/tessera.rb` synchronized with the latest published macOS `.dmg` release of `fabioluciano/tessera`:
+
+- Runs every 6 hours via `schedule`, on `repository_dispatch` (`tessera-release`), or manually via `workflow_dispatch`.
+- Executes `python3 scripts/sync-cask.py`, validates `ruby -c Casks/tessera.rb`, and opens or updates a PR (`release/v<version>`).
+- Run `python3 scripts/sync-cask.py --selftest` to test the sync logic locally.
+
 If a release is signed and notarized, prefer a signed `.dmg` once it exists.

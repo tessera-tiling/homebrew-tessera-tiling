@@ -1,0 +1,70 @@
+name: Sync Homebrew cask
+
+on:
+  schedule:
+    # Poll fabioluciano/tessera every 6 hours so new macOS releases update the cask automatically.
+    - cron: '0 */6 * * *'
+  repository_dispatch:
+    types: [tessera-release]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: sync-cask
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out tap repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Sync cask from latest release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 scripts/sync-cask.py
+
+      - name: Check for cask changes
+        id: diff
+        run: |
+          if git diff --quiet -- Casks/tessera.rb; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            VERSION="$(sed -nE 's/^[[:space:]]*version[[:space:]]+"([^"]+)".*/\1/p' Casks/tessera.rb | head -n1)"
+            echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Validate cask Ruby syntax
+        if: steps.diff.outputs.changed == 'true'
+        run: ruby -c Casks/tessera.rb
+
+      - name: Create or update release PR
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.diff.outputs.version }}
+        run: |
+          BRANCH="release/v${VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add Casks/tessera.rb
+          git commit -m "feat(cask): update tessera to ${VERSION}"
+          git push --force-with-lease origin "$BRANCH"
+
+          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
+            echo "Open PR already exists for $BRANCH"
+          else
+            gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "feat(cask): update tessera to ${VERSION}" \
+              --body "Automatically synced \`Casks/tessera.rb\` from the published GitHub release \`v${VERSION}\` of \`fabioluciano/tessera\`."
+          fi

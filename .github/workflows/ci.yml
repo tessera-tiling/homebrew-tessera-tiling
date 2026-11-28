@@ -1,0 +1,24 @@
+name: Validate tap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out tap repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run sync script self-tests
+        run: python3 scripts/sync-cask.py --selftest
+
+      - name: Validate cask Ruby syntax
+        run: ruby -c Casks/tessera.rb
