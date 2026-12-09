@@ -1,5 +1,7 @@
 # Tessera Homebrew tap
 
+> **Repositories.** Release assets are read from the public releases-only repository `tessera-tiling/tessera-tiling`. The source repository is private (`tessera-tiling-src`); nothing here needs access to it.
+
 Official Homebrew tap for [Tessera](https://tesseratiling.app) (`tessera-tiling/homebrew-tessera-tiling`).
 
 > **Note:** `Casks/tessera.rb` currently holds `@VERSION@` and `@DMG_SHA256@` placeholders until the first macOS release is published.
