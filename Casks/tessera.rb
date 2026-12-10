@@ -8,7 +8,7 @@ cask "tessera" do
   url "https://github.com/tessera-tiling/tessera-tiling/releases/download/v#{version}/tessera-#{version}-macos-universal.dmg"
   name "Tessera"
   desc "Tiling application that arranges windows through the system's window manager"
-  homepage "https://tesseratiling.app"
+  homepage "https://tesseratiling.app/"
 
   depends_on macos: :golden_gate
 
