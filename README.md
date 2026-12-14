@@ -22,6 +22,8 @@ Do **not** disable Gatekeeper globally, remove quarantine attributes manually, o
 brew install --cask tessera-tiling/tessera-tiling/tessera
 ```
 
+After install, `tessera` works in new terminal windows: the cask writes `/etc/paths.d/tessera` (it asks for your password) and `brew uninstall --cask tessera` removes it. Apps started from the Dock or Finder do not read it; MCP client configs use `/Applications/Tessera.app/Contents/MacOS/tessera`.
+
 ## Uninstall
 
 ```sh

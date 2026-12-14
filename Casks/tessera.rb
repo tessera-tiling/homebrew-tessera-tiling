@@ -14,6 +14,16 @@ cask "tessera" do
 
   app "Tessera.app"
 
+  # Puts `tessera` on the PATH of new terminals without linking into any bin dir.
+  postflight do
+    system_command "/usr/bin/tee",
+                   args:  ["/etc/paths.d/tessera"],
+                   input: "#{appdir}/Tessera.app/Contents/MacOS\n",
+                   sudo:  true
+  end
+
+  uninstall delete: "/etc/paths.d/tessera"
+
   zap trash: "~/Library/Application Support/Tessera"
 
   caveats do
