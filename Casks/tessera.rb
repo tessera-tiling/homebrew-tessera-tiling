@@ -5,7 +5,7 @@ cask "tessera" do
   version "@VERSION@"
   sha256 "@DMG_SHA256@"
 
-  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/v#{version}/tessera-#{version}-macos-universal.dmg"
+  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/#{version}/tessera-#{version}-macos-universal.dmg"
   name "Tessera"
   desc "Tiling application that arranges windows through the system's window manager"
   homepage "https://tesseratiling.app/"
