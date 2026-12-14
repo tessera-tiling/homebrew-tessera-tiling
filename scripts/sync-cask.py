@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CASK_PATH = ROOT / "Casks" / "tessera.rb"
 DEFAULT_REPO = "tessera-tiling/tessera-tiling"
 VERSION_RE = re.compile(r'^(\s*version\s+)"[^"]+"', re.MULTILINE)
+URL_RE = re.compile(r'^(\s*url\s+)"[^"]+"', re.MULTILINE)
 SHA256_RE = re.compile(r'^(\s*sha256\s+)"[^"]+"', re.MULTILINE)
 HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 
@@ -39,7 +40,7 @@ def parse_sha256sums(text: str, filename: str) -> str | None:
     return None
 
 
-def update_cask_text(cask_text: str, version: str, sha256: str) -> tuple[str, bool]:
+def update_cask_text(cask_text: str, version: str, tag: str, sha256: str) -> tuple[str, bool]:
     if not HEX64_RE.match(sha256):
         raise ValueError(f"Invalid SHA-256 digest: {sha256!r}")
     updated, v_count = VERSION_RE.subn(rf'\1"{version}"', cask_text, count=1)
@@ -48,6 +49,10 @@ def update_cask_text(cask_text: str, version: str, sha256: str) -> tuple[str, bo
     updated, s_count = SHA256_RE.subn(rf'\1"{sha256}"', updated, count=1)
     if s_count != 1:
         raise ValueError("Could not locate sha256 line in Casks/tessera.rb")
+    url = f"https://github.com/{DEFAULT_REPO}/releases/download/{tag}/{dmg_filename(version)}"
+    updated, url_count = URL_RE.subn(lambda match: f'{match[1]}"{url}"', updated, count=1)
+    if url_count != 1:
+        raise ValueError("Could not locate URL line in Casks/tessera.rb")
     return updated, updated != cask_text
 
 
@@ -120,7 +125,7 @@ def resolve_release_cask(
         hasher = hash_url or sha256_of_url
         sha256 = hasher(dmg_url)
 
-    updated, changed = update_cask_text(cask_text, version, sha256)
+    updated, changed = update_cask_text(cask_text, version, tag_name, sha256)
     return updated, changed, version
 
 
@@ -156,6 +161,8 @@ def run_selftest() -> None:
     assert 'version "0.1.0"' in updated_1
     assert f'sha256 "{digest_1}"' in updated_1
 
+    assert "/download/v0.1.0/tessera-0.1.0-macos-universal.dmg" in updated_1
+
     # 3. Idempotent when already synced
     updated_idem, changed_idem, _ = resolve_release_cask(rel_1, updated_1, fetch_text=lambda _: sums_1)
     assert not changed_idem
@@ -164,7 +171,7 @@ def run_selftest() -> None:
     # 4. Subsequent version bump
     digest_2 = "c" * 64
     rel_2 = {
-        "tag_name": "v0.2.0",
+        "tag_name": "0.2.0",
         "draft": False,
         "prerelease": False,
         "assets": [
@@ -176,6 +183,8 @@ def run_selftest() -> None:
     assert ver_2 == "0.2.0"
     assert 'version "0.2.0"' in updated_2
     assert f'sha256 "{digest_2}"' in updated_2
+
+    assert "/download/0.2.0/tessera-0.2.0-macos-universal.dmg" in updated_2
 
     print("sync-cask selftest: ok")
 

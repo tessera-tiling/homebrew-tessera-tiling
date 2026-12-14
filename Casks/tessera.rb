@@ -1,11 +1,9 @@
-# Template of the cask for the tap tessera-tiling/homebrew-tessera-tiling, which is not signed.
-# The release workflow replaces @VERSION@ and @DMG_SHA256@; nothing here is a real
-# release until a macOS release is published.
+# Synced from the public release and its SHA256SUMS.
 cask "tessera" do
-  version "@VERSION@"
-  sha256 "@DMG_SHA256@"
+  version "1.0.0-alpha.1"
+  sha256 "c7b9937f55094be71f0a323ae5f97154a494e70cdee8cabdeb665485157db25e"
 
-  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/v#{version}/tessera-#{version}-macos-universal.dmg"
+  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/1.0.0-alpha.1/tessera-1.0.0-alpha.1-macos-universal.dmg"
   name "Tessera"
   desc "Tiling application that arranges windows through the system's window manager"
   homepage "https://tesseratiling.app/"

@@ -4,7 +4,7 @@
 
 Official Homebrew tap for [Tessera](https://tesseratiling.app) (`tessera-tiling/homebrew-tessera-tiling`).
 
-> **Note:** `Casks/tessera.rb` currently holds `@VERSION@` and `@DMG_SHA256@` placeholders until the first macOS release is published.
+The cask tracks the release version and the SHA-256 checksum of the macOS DMG.
 
 ## Read this before the command
 
