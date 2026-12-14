@@ -1,6 +1,4 @@
-# Template of the cask for the tap tessera-tiling/homebrew-tessera-tiling, which is not signed.
-# The release workflow replaces @VERSION@ and @DMG_SHA256@; nothing here is a real
-# release until a macOS release is published.
+# Template: scripts/sync-cask.py fills @VERSION@, @DMG_SHA256@ and the URL from each public release.
 cask "tessera" do
   version "@VERSION@"
   sha256 "@DMG_SHA256@"
