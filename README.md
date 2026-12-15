@@ -34,10 +34,10 @@ See the [macOS profile guide](https://tesseratiling.app/en/docs/profile-macos/) 
 
 ## Automatic updates
 
-`.github/workflows/sync-cask.yml` keeps `Casks/tessera.rb` synchronized with the latest published macOS `.dmg` release of `tessera-tiling/tessera-tiling`:
+`.github/workflows/sync-cask.yml` keeps `Casks/tessera.rb` synchronized with the exact published macOS `.dmg` release of `tessera-tiling/tessera-tiling`:
 
-- Triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`) or manually via `workflow_dispatch`.
-- Executes `python3 scripts/sync-cask.py`, validates `ruby -c Casks/tessera.rb`, and opens or updates a PR (`release/v<version>`).
+- Triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`, exact tag in `client_payload.version`) or manually via `workflow_dispatch` (`tag` input, e.g. to replay a skipped alpha).
+- Executes `python3 scripts/sync-cask.py --tag "$RELEASE_TAG"` (exact `/releases/tags/` lookup; a published prerelease syncs when explicitly requested; draft/missing/mismatched targets fail instead of falling back to stable latest), validates `ruby -c Casks/tessera.rb`, and pushes the change directly to `main` (no PR) when the recipe changed.
 - Run `python3 scripts/sync-cask.py --selftest` to test the sync logic locally.
 
 If a release is signed and notarized, prefer a signed `.dmg` once it exists.

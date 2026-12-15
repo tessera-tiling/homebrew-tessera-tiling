@@ -4,10 +4,14 @@ on:
   repository_dispatch:
     types: [tessera-release]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Exact release tag to sync (e.g. v0.1.0-alpha.1)"
+        required: true
+        type: string
 
 permissions:
   contents: write
-  pull-requests: write
 
 concurrency:
   group: sync-cask
@@ -15,17 +19,23 @@ concurrency:
 
 jobs:
   sync:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out tap repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: true
+          ref: refs/heads/main
+      - name: Run sync script self-tests
+        run: python3 scripts/sync-cask.py --selftest
 
-      - name: Sync cask from latest release
+      - name: Sync cask from release tag
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: python3 scripts/sync-cask.py
+          RELEASE_TAG: ${{ github.event.client_payload.version }}
+          MANUAL_TAG: ${{ inputs.tag }}
+        run: python3 scripts/sync-cask.py --tag "${RELEASE_TAG:-$MANUAL_TAG}"
 
       - name: Check for cask changes
         id: diff
@@ -42,26 +52,13 @@ jobs:
         if: steps.diff.outputs.changed == 'true'
         run: ruby -c Casks/tessera.rb
 
-      - name: Create or update release PR
+      - name: Push cask update to main
         if: steps.diff.outputs.changed == 'true'
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ steps.diff.outputs.version }}
         run: |
-          BRANCH="release/v${VERSION}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -B "$BRANCH"
           git add Casks/tessera.rb
           git commit -m "feat(cask): update tessera to ${VERSION}"
-          git push --force-with-lease origin "$BRANCH"
-
-          if gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number' | grep -q .; then
-            echo "Open PR already exists for $BRANCH"
-          else
-            gh pr create \
-              --base main \
-              --head "$BRANCH" \
-              --title "feat(cask): update tessera to ${VERSION}" \
-              --body "Automatically synced \`Casks/tessera.rb\` from the published GitHub release \`v${VERSION}\` of \`tessera-tiling/tessera-tiling\`."
-          fi
+          git push origin HEAD:refs/heads/main
