@@ -1,9 +1,9 @@
 # Template: scripts/sync-cask.py fills @VERSION@, @DMG_SHA256@ and the URL from each public release.
 cask "tessera" do
-  version "0.1.0-alpha.2"
-  sha256 "5c4b6144b02328785ac23a33b51d3257f12c17a92e513aa542baf3b03d596680"
+  version "1.0.0-alpha.1"
+  sha256 "84718f3902c55d3551ece47b3b015b7dae32945348672bd705a8ff998293f35f"
 
-  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/0.1.0-alpha.2/tessera-0.1.0-alpha.2-macos-universal.dmg"
+  url "https://github.com/tessera-tiling/tessera-tiling/releases/download/1.0.0-alpha.1/tessera-1.0.0-alpha.1-macos-universal.dmg"
   name "Tessera"
   desc "Tiling application that arranges windows through the system's window manager"
   homepage "https://tesseratiling.app/"
