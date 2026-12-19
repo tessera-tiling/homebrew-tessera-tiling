@@ -179,7 +179,10 @@ def resolve_release_cask(
 
 
 def run_selftest() -> None:
-    sample_cask = CASK_PATH.read_text(encoding="utf-8")
+    # Pin the fixture below every fixture release: the live cask version moves
+    # with each sync, and stale-event protection would turn the cases into no-ops.
+    sample_cask = VERSION_RE.sub(r'\1"0.0.1"', CASK_PATH.read_text(encoding="utf-8"), count=1)
+    assert _current_cask_version(sample_cask) == "0.0.1"
 
     # 1. None / draft / prerelease / missing DMG must be a no-op
     for payload in [
