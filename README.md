@@ -1,6 +1,6 @@
 # Tessera Homebrew tap
 
-> **Repositories.** Release assets are read from the public releases-only repository `tessera-tiling/tessera-tiling`. The source repository is private (`tessera-tiling-src`); nothing here needs access to it.
+> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the open-core source; the Pro source is private (`tessera-tiling-pro`), and nothing here needs access to it.
 
 Official Homebrew tap for [Tessera](https://tesseratiling.app) (`tessera-tiling/homebrew-tessera-tiling`).
 
