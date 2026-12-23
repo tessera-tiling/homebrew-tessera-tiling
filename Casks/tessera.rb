@@ -7,7 +7,6 @@ cask "tessera" do
   name "Tessera"
   desc "Tiling application that arranges windows through the system's window manager"
   homepage "https://tesseratiling.app/"
-  license "https://github.com/tessera-tiling/tessera-tiling/blob/main/LICENSE"
 
   depends_on macos: :golden_gate
 
@@ -26,6 +25,7 @@ cask "tessera" do
   zap trash: "~/Library/Application Support/Tessera"
 
   caveats do
+    license "https://tesseratiling.app/license/"
     unsigned_accessibility
     <<~EOS
       This build has no Apple Developer ID signature and is not notarized, so macOS

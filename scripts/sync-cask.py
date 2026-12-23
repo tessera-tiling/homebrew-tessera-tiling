@@ -8,7 +8,9 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -96,19 +98,44 @@ def request_bytes(url: str, accept: str) -> bytes | None:
         raise
 
 
-def sha256_of_url(url: str) -> str:
+def verify_license(image: Path, cask: str) -> None:
+    caveats = re.search(r"^  caveats do$(.*?)^  end$", cask, re.MULTILINE | re.DOTALL)
+    if not caveats:
+        raise ValueError("Missing cask license caveat")
+    declared = re.findall(r'^\s*license\s+"([^"]+)"\s*$', caveats.group(1), re.MULTILINE)
+    if declared != ["https://tesseratiling.app/license/"]:
+        raise ValueError("Unexpected cask license URL")
+    with tempfile.TemporaryDirectory() as mount:
+        subprocess.run(["hdiutil", "attach", "-readonly", "-nobrowse", "-mountpoint", mount, image], check=True)
+        try:
+            path = Path(mount).resolve() / "Tessera.app/Contents/Resources/LICENSE"
+            if path.resolve() != path or not path.is_file():
+                raise ValueError("Invalid bundle LICENSE path")
+            with path.open("rb") as license_file:
+                if license_file.readline(256).rstrip(b"\r\n") != b"TESSERA END USER LICENSE AGREEMENT (LicenseRef-Tessera-EULA)":
+                    raise ValueError("Bundle LICENSE disagrees with cask")
+        finally:
+            subprocess.run(["hdiutil", "detach", mount], check=True)
+
+
+def sha256_of_url(url: str, cask: str, expected: str | None) -> str:
     headers = {"User-Agent": "tessera-homebrew-tap-sync"}
     token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
     digest = hashlib.sha256()
-    with urllib.request.urlopen(req, timeout=120) as resp:
+    with tempfile.NamedTemporaryFile(suffix=".dmg") as image, urllib.request.urlopen(req, timeout=120) as resp:
         while True:
             chunk = resp.read(1024 * 1024)
             if not chunk:
                 break
             digest.update(chunk)
+            image.write(chunk)
+        if expected and digest.hexdigest() != expected:
+            raise ValueError("DMG SHA-256 mismatch")
+        image.flush()
+        verify_license(Path(image.name), cask)
     return digest.hexdigest()
 
 
@@ -167,12 +194,16 @@ def resolve_release_cask(
         )
         sha256 = parse_sha256sums(reader(sums_asset["browser_download_url"]), target_dmg)
 
-    if not sha256:
-        dmg_url = dmg_asset.get("browser_download_url")
-        if not dmg_url:
-            raise ValueError(f"Missing browser_download_url for {target_dmg}")
-        hasher = hash_url or sha256_of_url
-        sha256 = hasher(dmg_url)
+    dmg_url = dmg_asset.get("browser_download_url")
+    if not dmg_url:
+        raise ValueError(f"Missing browser_download_url for {target_dmg}")
+    if hash_url:
+        actual = hash_url(dmg_url)
+        if sha256 and actual != sha256:
+            raise ValueError("DMG SHA-256 mismatch")
+        sha256 = actual
+    else:
+        sha256 = sha256_of_url(dmg_url, cask_text, sha256)
 
     updated, changed = update_cask_text(cask_text, version, tag_name, sha256)
     return updated, changed, version
@@ -207,7 +238,7 @@ def run_selftest() -> None:
         ],
     }
     sums_1 = f"{'b' * 64}  tessera-0.1.0-linux-x86_64.tar.gz\n{digest_1}  tessera-0.1.0-macos-universal.dmg\n"
-    updated_1, changed_1, ver_1 = resolve_release_cask(rel_1, sample_cask, fetch_text=lambda _: sums_1)
+    updated_1, changed_1, ver_1 = resolve_release_cask(rel_1, sample_cask, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1)
     assert changed_1
     assert ver_1 == "0.1.0"
     assert 'version "0.1.0"' in updated_1
@@ -216,7 +247,7 @@ def run_selftest() -> None:
     assert "/download/v0.1.0/tessera-0.1.0-macos-universal.dmg" in updated_1
 
     # 3. Idempotent when already synced
-    updated_idem, changed_idem, _ = resolve_release_cask(rel_1, updated_1, fetch_text=lambda _: sums_1)
+    updated_idem, changed_idem, _ = resolve_release_cask(rel_1, updated_1, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1)
     assert not changed_idem
     assert updated_idem == updated_1
 
@@ -250,7 +281,7 @@ def run_selftest() -> None:
     }
     sums_alpha = f"{alpha_digest}  tessera-0.1.0-alpha.1-macos-universal.dmg\n"
     updated_a, changed_a, ver_a = resolve_release_cask(
-        rel_alpha, sample_cask, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
+        rel_alpha, sample_cask, hash_url=lambda _: alpha_digest, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
     )
     assert changed_a
     assert ver_a == "0.1.0-alpha.1"
@@ -258,7 +289,7 @@ def run_selftest() -> None:
     # 6. Explicit replay is a no-op; stale targets must not regress the cask.
     # v0.1.0 is NEWER than v0.1.0-alpha.1: a stable release supersedes its prerelease.
     updated_rep, changed_rep, _ = resolve_release_cask(
-        rel_alpha, updated_a, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
+        rel_alpha, updated_a, hash_url=lambda _: alpha_digest, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
     )
     assert not changed_rep
     assert updated_rep == updated_a
@@ -273,19 +304,19 @@ def run_selftest() -> None:
     }
     sums_old = f"{'e' * 64}  tessera-0.0.9-macos-universal.dmg\n"
     updated_stale, changed_stale, _ = resolve_release_cask(
-        rel_old, updated_a, fetch_text=lambda _: sums_old, expected_tag="v0.0.9"
+        rel_old, updated_a, hash_url=lambda _: "e" * 64, fetch_text=lambda _: sums_old, expected_tag="v0.0.9"
     )
     assert not changed_stale
     assert updated_stale == updated_a
     # Prerelease replay must not regress the final on the same base.
     updated_pre, changed_pre, _ = resolve_release_cask(
-        rel_alpha, updated_1, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
+        rel_alpha, updated_1, hash_url=lambda _: alpha_digest, fetch_text=lambda _: sums_alpha, expected_tag="v0.1.0-alpha.1"
     )
     assert not changed_pre
     assert updated_pre == updated_1
     # Stable supersedes its own prerelease.
     updated_up, changed_up, ver_up = resolve_release_cask(
-        rel_1, updated_a, fetch_text=lambda _: sums_1, expected_tag="v0.1.0"
+        rel_1, updated_a, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1, expected_tag="v0.1.0"
     )
     assert changed_up
     assert ver_up == "0.1.0"
@@ -302,13 +333,13 @@ def run_selftest() -> None:
     ]
     for bad in bad_targets:
         try:
-            resolve_release_cask(bad, sample_cask, fetch_text=lambda _: sums_1, expected_tag="v0.1.0-alpha.1")
+            resolve_release_cask(bad, sample_cask, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1, expected_tag="v0.1.0-alpha.1")
         except ValueError:
             continue
         raise AssertionError(f"explicit target should raise: {bad.get('tag_name')}")
     for bad_tag in ["", "../evil", "v 1.0", "v" + "1" * 80]:
         try:
-            resolve_release_cask(rel_alpha, sample_cask, fetch_text=lambda _: sums_alpha, expected_tag=bad_tag)
+            resolve_release_cask(rel_alpha, sample_cask, hash_url=lambda _: alpha_digest, fetch_text=lambda _: sums_alpha, expected_tag=bad_tag)
         except ValueError:
             continue
         raise AssertionError(f"untrusted tag should raise: {bad_tag!r}")
