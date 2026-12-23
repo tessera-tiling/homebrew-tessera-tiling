@@ -1,6 +1,6 @@
 # Tessera Homebrew tap
 
-> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the open-core source; the Pro source is private (`tessera-tiling-pro`), and nothing here needs access to it.
+> **Repositories.** Release assets are read from the public repository `tessera-tiling/tessera-tiling`, which also holds the source: the core, and Tessera Pro in `crates/tessera-pro/`. Nothing here needs access to another repository.
 
 Official Homebrew tap for [Tessera](https://tesseratiling.app) (`tessera-tiling/homebrew-tessera-tiling`).
 
@@ -31,6 +31,12 @@ brew uninstall --cask tessera
 ```
 
 See the [macOS profile guide](https://tesseratiling.app/en/docs/profile-macos/) for full setup and troubleshooting.
+
+## License
+
+The cask installs the official build of Tessera. It is under the [Tessera End User License Agreement](https://tesseratiling.app/license/) (`LicenseRef-Tessera-EULA`), because it also holds Tessera Pro. The core of Tessera is free software under `GPL-3.0-or-later`; its source is at [`tessera-tiling/tessera-tiling`](https://github.com/tessera-tiling/tessera-tiling).
+
+The [`LICENSE`](LICENSE) file of this repository is the GPL. It covers the cask and the scripts, not the installed program.
 
 ## Automatic updates
 
