@@ -73,7 +73,9 @@ def update_cask_text(cask_text: str, version: str, tag: str, sha256: str) -> tup
     updated, s_count = SHA256_RE.subn(rf'\1"{sha256}"', updated, count=1)
     if s_count != 1:
         raise ValueError("Could not locate sha256 line in Casks/tessera.rb")
-    url = f"https://github.com/{DEFAULT_REPO}/releases/download/{tag}/{dmg_filename(version)}"
+    # Homebrew calls a URL without `#{version}` unversioned, and its audit then asks to drop the checksum.
+    cask_version = "#{version}"
+    url = f"https://github.com/{DEFAULT_REPO}/releases/download/{tag.removesuffix(version)}{cask_version}/{dmg_filename(cask_version)}"
     updated, url_count = URL_RE.subn(lambda match: f'{match[1]}"{url}"', updated, count=1)
     if url_count != 1:
         raise ValueError("Could not locate URL line in Casks/tessera.rb")
@@ -244,7 +246,7 @@ def run_selftest() -> None:
     assert 'version "0.1.0"' in updated_1
     assert f'sha256 "{digest_1}"' in updated_1
 
-    assert "/download/v0.1.0/tessera-0.1.0-macos-universal.dmg" in updated_1
+    assert "/download/v#{version}/tessera-#{version}-macos-universal.dmg" in updated_1
 
     # 3. Idempotent when already synced
     updated_idem, changed_idem, _ = resolve_release_cask(rel_1, updated_1, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1)
@@ -267,7 +269,7 @@ def run_selftest() -> None:
     assert 'version "0.2.0"' in updated_2
     assert f'sha256 "{digest_2}"' in updated_2
 
-    assert "/download/0.2.0/tessera-0.2.0-macos-universal.dmg" in updated_2
+    assert "/download/#{version}/tessera-#{version}-macos-universal.dmg" in updated_2
     # 5. Explicit tag: published prerelease (R14 alpha replay) must sync
     alpha_digest = "d" * 64
     rel_alpha = {
