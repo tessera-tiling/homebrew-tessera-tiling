@@ -26,12 +26,8 @@ cask "tessera" do
 
   caveats do
     license "https://tesseratiling.app/license/"
-    unsigned_accessibility
     <<~EOS
-      This build has no Apple Developer ID signature and is not notarized, so macOS
-      blocks it the first time you open it. Apple documents how to allow it:
-        System Settings > Privacy & Security > Open Anyway
-      Step by step: https://github.com/tessera-tiling/homebrew-tessera-tiling#read-this-before-the-command
+      Tessera needs one permission in System Settings > Privacy & Security to arrange windows.
       Profile guide: https://tesseratiling.app/en/docs/profile-macos/
     EOS
   end

@@ -8,11 +8,10 @@ The cask tracks the release version and the SHA-256 checksum of the macOS DMG.
 
 ## Read this before the command
 
-The release `.dmg` is signed only with an ad-hoc signature and has no Apple Developer ID signature or notarization. Because of that:
+From version 1.0.0-beta.4 on, the release `.dmg` has an Apple Developer ID signature and is notarized.
 
-1. **First open is blocked by macOS.** Attempt to open Tessera once, then open Apple menu > **System Settings** > **Privacy & Security**, scroll to **Security**, click **Open Anyway**, and enter your password (the button stays visible for about an hour after the attempt). Apple's steps: <https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac>.
-2. **Accessibility permission is required.** Open Apple menu > **System Settings** > **Privacy & Security** > **Accessibility** and enable Tessera (if it is not in the list, use the **+** button at the bottom of the list). Apple's steps: <https://support.apple.com/guide/mac-help/allow-accessibility-apps-to-access-your-mac-mh43185/mac>.
-3. **After every update**, the old Accessibility entry stops applying even if System Settings still shows Tessera enabled. Remove Tessera from the Accessibility list (or run `tccutil reset Accessibility app.tesseratiling.Tessera`) and grant the permission again.
+1. **Tessera needs one permission.** Give it in **System Settings** > **Privacy & Security**. The [macOS profile guide](https://tesseratiling.app/en/docs/profile-macos/) has the steps.
+2. **If you used version 1.0.0-beta.3 or older**, give the permission again one time, because the signature changed in 1.0.0-beta.4. Remove Tessera from the list of the permission, then add it again.
 
 Do **not** disable Gatekeeper globally, remove quarantine attributes manually, or pass flags that skip Homebrew's security checks.
 
@@ -45,5 +44,3 @@ The [`LICENSE`](LICENSE) file of this repository is the GPL. It covers the cask 
 - Triggered by `tessera-tiling/tessera-tiling` via `repository_dispatch` (`tessera-release`, exact tag in `client_payload.version`) or manually via `workflow_dispatch` (`tag` input, e.g. to replay a skipped alpha).
 - Executes `python3 scripts/sync-cask.py --tag "$RELEASE_TAG"` (exact `/releases/tags/` lookup; a published prerelease syncs when explicitly requested; draft/missing/mismatched targets fail instead of falling back to stable latest), validates `ruby -c Casks/tessera.rb`, and pushes the change directly to `main` (no PR) when the recipe changed.
 - Run `python3 scripts/sync-cask.py --selftest` to test the sync logic locally.
-
-If a release is signed and notarized, prefer a signed `.dmg` once it exists.
