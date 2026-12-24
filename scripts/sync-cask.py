@@ -189,7 +189,8 @@ def resolve_release_cask(
         return cask_text, False, None
 
     sha256: str | None = None
-    sums_asset = assets.get("SHA256SUMS")
+    # The macOS files join a release later, with a checksum file of their own.
+    sums_asset = assets.get("SHA256SUMS-macos") or assets.get("SHA256SUMS")
     if sums_asset and sums_asset.get("browser_download_url"):
         reader = fetch_text or (
             lambda u: (request_bytes(u, "application/octet-stream") or b"").decode("utf-8", "replace")
@@ -247,6 +248,16 @@ def run_selftest() -> None:
     assert f'sha256 "{digest_1}"' in updated_1
 
     assert "/download/v#{version}/tessera-#{version}-macos-universal.dmg" in updated_1
+
+    # The checksum file of the macOS files comes before the one of the other systems.
+    rel_own = {**rel_1, "assets": rel_1["assets"] + [{"name": "SHA256SUMS-macos", "browser_download_url": "https://example.invalid/own"}]}
+    own = {"https://example.invalid/own": sums_1, "https://example.invalid/SHA256SUMS": ""}
+    try:
+        resolve_release_cask(rel_own, sample_cask, hash_url=lambda _: "f" * 64, fetch_text=own.__getitem__)
+    except ValueError as exc:
+        assert "mismatch" in str(exc)
+    else:
+        raise AssertionError("a .dmg that differs from SHA256SUMS-macos must raise")
 
     # 3. Idempotent when already synced
     updated_idem, changed_idem, _ = resolve_release_cask(rel_1, updated_1, hash_url=lambda _: digest_1, fetch_text=lambda _: sums_1)
